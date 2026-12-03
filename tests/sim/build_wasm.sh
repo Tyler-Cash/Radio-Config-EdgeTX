@@ -6,7 +6,7 @@
 # Needed because https://edgetx-simulator.pages.dev/ currently serves HTML for
 # the .wasm downloads that edgetx-cli expects. Uses EdgeTX's own
 # tools/build-wasm-modules.sh, which fetches the WASI SDK itself.
-# Requires: git, cmake, a C/C++ toolchain, python3 (+ uv, installed if missing).
+# Requires: git, cmake, a C/C++ toolchain, python3 >= 3.11 with pip.
 set -euo pipefail
 
 REF="${1:?usage: build_wasm.sh <edgetx-ref> <out-dir>}"
@@ -20,10 +20,12 @@ git clone --quiet --depth 1 --branch "$REF" --recurse-submodules --shallow-submo
   https://github.com/EdgeTX/edgetx "$SRC"
 
 cd "$SRC"
-if ! command -v uv >/dev/null; then python3 -m pip install --quiet uv; fi
-echo ">> python deps (uv sync)"
-uv sync --quiet
-export VIRTUAL_ENV="$SRC/.venv" PATH="$SRC/.venv/bin:$PATH"
+# EdgeTX's build-time Python deps (pyproject.toml [project].dependencies),
+# installed into the python3 that CMake's find_package(Python3) will pick up.
+# (A uv venv is NOT seen by that lookup.)
+echo ">> python deps into $(command -v python3)"
+DEPS="$(python3 -c 'import tomllib;print(" ".join(tomllib.load(open("pyproject.toml","rb"))["project"]["dependencies"]))')"
+python3 -m pip install --quiet $DEPS
 
 echo ">> building tx15 WASM module"
 FLAVOR=tx15 tools/build-wasm-modules.sh "$SRC" "$SRC/output"
