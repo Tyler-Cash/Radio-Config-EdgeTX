@@ -38,6 +38,9 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+      - name: LED script test (stubbed EdgeTX API, plain Lua)
+        run: lua5.4 tests/lua/combat_led_test.lua
+
       - name: Publish Release (every commit on main)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -47,3 +50,62 @@ jobs:
           generate_release_notes: true   # changelog: commits since the previous release
           files: dist/*.zip
           fail_on_unmatched_files: true
+
+  # Drives model3.yml in the official EdgeTX CLI's headless TX15 simulator and
+  # checks channel outputs / logical switches against the design (tests/sim).
+  sim-tests:
+    runs-on: ubuntu-latest
+    env:
+      # EdgeTX source for the simulator firmware. 2.12.x (the radio's firmware)
+      # has no WASM simulator target; 3.0.0-rc1 is the first that does.
+      EDGETX_REF: v3.0.0-rc1
+      # edgetx-package-tools commit providing `edgetx-cli dev simulator`
+      EDGETX_CLI_REV: 0d1fc38ebd27e75c5a88549b137a5a4626f9e91f
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore TX15 simulator WASM
+        id: wasm-cache
+        uses: actions/cache@v4
+        with:
+          path: .sim-cache/wasm
+          key: edgetx-tx15-wasm-${{ env.EDGETX_REF }}-${{ hashFiles('tests/sim/build_wasm.sh') }}
+
+      - name: Build TX15 simulator WASM (cache miss only)
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
+        run: tests/sim/build_wasm.sh "$EDGETX_REF" .sim-cache/wasm
+
+      - name: Restore edgetx-cli
+        id: cli-cache
+        uses: actions/cache@v4
+        with:
+          path: .sim-cache/cli
+          key: edgetx-cli-${{ runner.os }}-${{ env.EDGETX_CLI_REV }}
+
+      - name: System libraries for edgetx-cli
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libgtk-3-dev
+
+      - name: Build edgetx-cli (cache miss only)
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --root .sim-cache/cli \
+            --git https://github.com/EdgeTX/edgetx-package-tools --rev "$EDGETX_CLI_REV"
+
+      - name: Run simulator scenarios
+        env:
+          EDGETX_CLI: ${{ github.workspace }}/.sim-cache/cli/bin/edgetx-cli
+          SIM_WASM: ${{ github.workspace }}/.sim-cache/wasm/edgetx-tx15-simulator.wasm
+          SIM_WORK: ${{ runner.temp }}/sim
+        run: tests/sim/run.sh
+
+      - name: Upload simulator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-logs
+          path: ${{ runner.temp }}/sim/*.log
+          if-no-files-found: ignore

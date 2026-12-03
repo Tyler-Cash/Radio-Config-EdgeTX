@@ -42,6 +42,64 @@ L9 SA-down (steer reverse) · L10/L11 low-volt warn/crit.
 > switches), then deploy. Drive directions (CH1/CH2 weight signs) and the alarm
 > `PLAY_SOUND`/`OVERRIDE` tokens are the things to confirm first.
 
+## Automated simulator tests (CI)
+
+Every push runs the `sim-tests` job in [`.github/workflows/build.yml`](.github/workflows/build.yml).
+It drives the generated `model3.yml` in the official EdgeTX CLI's headless
+TX15 simulator ([edgetx-package-tools](https://github.com/EdgeTX/edgetx-package-tools),
+`edgetx-cli dev simulator --headless --script`). Each scenario moves sticks and
+switches, then checks channel outputs and logical switches against the design.
+CI is the only place these run; nothing is needed on the Mac.
+
+> **Firmware caveat:** the radio runs EdgeTX **2.12** ("Queen Anne's Revenge"),
+> but 2.12 has no WASM simulator target. The tests run the 2.12 model on the
+> **v3.0.0-rc1** ("Milky Way") simulator (`EDGETX_REF` in the workflow). They
+> prove the model's logic, not 2.12-specific firmware behaviour.
+
+**How it works**
+1. `tests/sim/build_wasm.sh` builds `edgetx-tx15-simulator.wasm` from EdgeTX
+   source at `EDGETX_REF`, because the CLI's download site currently serves HTML
+   instead of WASM. CI caches the result, keyed on the ref.
+2. `edgetx-cli` is built from a pinned commit (`EDGETX_CLI_REV`) and cached.
+3. `tests/sim/run.sh` runs `build_model.py`, then `tests/sim/prepare_sd.py`.
+   That script builds throwaway SD cards: the CLI's default card layout, this
+   repo's `sdcard/` copied over it, and a `RADIO/radio.yml` that boots straight
+   into `model3.yml` in Mode 2 (SA–SD 3-pos, SE 2-pos, SF toggle, SW1–SW6 2-pos).
+   It also writes `config.lua` with constants taken from `build_model.py`, so
+   expected values follow the CONFIG block. The real `sdcard/` is never touched.
+4. Each `tests/sim/NN_*.lua` runs in a fresh simulator process. The script is
+   `config.lua` + `tests/sim/lib.lua` + the scenario. It prints `ok` lines and
+   exits non-zero on the first failed assertion; `run.sh` fails if any scenario
+   fails. Logs are uploaded as the `sim-logs` artifact.
+
+Run one scenario: `tests/sim/run.sh 06`. Needs `edgetx-cli` and the WASM; see
+the env vars at the top of `run.sh`.
+
+**Adding a scenario:** create `tests/sim/NN_name.lua`. Call `boot()`, drive the
+radio with the helpers in `lib.lua` (`steer/drive/weapon(-1..1)`, `sa(SA_UP|SA_MID|SA_DOWN)`,
+`arm()/disarm()/arm_from_idle()`, `settle()`), assert with `expect_ch(ch, value, what)` /
+`expect_ls(n, bool, what)` / `expect_eq(...)`, and end with `pass()`. Channel
+values are on the −1024..1024 scale; `expect_ch` allows ±24 (`TOL`). If the
+scenario needs a different model (the CLI can read GVARs but not set them), add
+a variant to `VARIANTS` in `prepare_sd.py` and put `-- @sd: <variant>` on the
+scenario's first line.
+
+**Coverage**
+
+| Behaviour | Test | Notes |
+|---|---|---|
+| Harness: right model loaded, Mode 2 | `01_boot_sanity` | Mix count, channels used, GV1, neutral outputs |
+| Stick mapping (Mode 2, each channel only its own stick) | `02_stick_mapping` | LH→CH1, RV→CH2, LV→CH3, RH→none |
+| Weapon scaling 0/50/100 % and mirror image | `03_weapon_scaling` | Five stick points, forward and reverse |
+| Direction: SA up/mid/down, GV1 = 0 | `04_direction_sa` | Also L4/L5/L6/L9; CH2 never reversed |
+| Direction: GV1 = 100 XOR SA | `05_direction_gv1` | Test-only model copy with GV1 = 100 |
+| Soft-arm latch L1/L2/L3, disarm forces CH3 off, re-arm needs idle | `06_soft_arm` | Can't tell OVERRIDE_CHANNEL apart from the mixer gate (both give 0) |
+| Caution L12 | `07_caution_l12` | "Safe" means the latch L3 is not set, so SE down into a raised stick also reads as caution |
+| Low-voltage L10/L11 | `08_lowvolt_no_telemetry` | **Partial**: the CLI can't inject telemetry, so only "no false alarm without telemetry" is checked. Thresholds and 1 s sustain **not covered**. RxBt is no longer sent by the current ESC anyway. |
+| Arm timer (Timer 1 on L3) | — | **Not covered**: the CLI can't read timers. The trigger, L3, is covered by `06`. |
+| Sounds (PLAY_TRACK) | — | **Not covered**: the CLI can't observe audio. `validate.py` checks every track file exists. |
+| Gimbal LEDs `combat.lua` | `tests/lua/combat_led_test.lua` | **Standalone, stubbed EdgeTX API** (plain Lua, runs in the `build` job). The CLI can't read the RGB LEDs. |
+
 ---
 
 ## Historical note (superseded Sep-6 design)

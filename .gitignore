@@ -1,3 +1,4 @@
 .DS_Store
 *.luac
 dist/
+.sim-cache/
