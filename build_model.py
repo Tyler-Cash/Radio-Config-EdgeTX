@@ -27,6 +27,8 @@ SA (3-pos) live reversal:
 
 ARM = SE (down = armed). Arm is "soft": the weapon only goes live after SE is
 down AND the weapon stick has been seen at idle (can't arm into a spun-up stick).
+Arming into a raised stick fails safe (not armed) and alerts: L13 repeats the
+"disarm" track every 2 s until the stick returns to idle.
 
 2S low-voltage alarms on RxBt (tele10): warn 7.0 V, critical 6.6 V (3.5/3.3 V/cell).
 """
@@ -69,7 +71,10 @@ LOGIC = [
     ("FUNC_VPOS",  "SA,50",                0),   # L9 SA down -> steering reverse
     ("FUNC_VNEG",  "%s,%d" % (RXBT, VWARN), VDELAY),  # L10 low-volt warn
     ("FUNC_VNEG",  "%s,%d" % (RXBT, VCRIT), VDELAY),  # L11 low-volt critical
-    ("FUNC_AND",   "!L3,!L1",              0),        # L12 safe + weapon stick commanded (caution)
+    ("FUNC_AND",   "!SE2,!L1",             0),        # L12 SE safe + weapon stick commanded (caution)
+    ("FUNC_AND",   "SE2,!L3",              5),        # L13 arm BLOCKED: SE down but latch not set
+                                                      #     (armed into a raised stick); 0.5 s delay so
+                                                      #     a normal arm (L3 sets a tick later) can't blip
 ]
 
 # special function: (swtch, func, def).  Sounds are F-18/RWR themed (build_sounds.py).
@@ -82,6 +87,7 @@ CUSTOM_FN = [
     ("L10",  "PLAY_TRACK",       "lowbat,1,1x"),   # low volt      -> "Fuel low" (once)
     ("L11",  "PLAY_TRACK",       "critbat,1,2"),   # critical volt -> "Bingo!" low, near-constant (every 2 s)
     ("L12",  "PLAY_TRACK",       "caution,1,2"),   # weapon hot while safe -> A320 cavalry x4 (every 2 s)
+    ("L13",  "PLAY_TRACK",       "disarm,1,2"),    # arm blocked (stick not idle) -> deedle every 2 s: NOT armed
 ]
 # ============================================================================
 

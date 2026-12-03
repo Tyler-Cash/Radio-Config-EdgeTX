@@ -68,9 +68,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # restore/save split so the expensive builds are cached even when a
+      # scenario later fails the job
       - name: Restore TX15 simulator WASM
         id: wasm-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .sim-cache/wasm
           key: edgetx-tx15-wasm-${{ env.EDGETX_REF }}-${{ hashFiles('tests/sim/build_wasm.sh') }}
@@ -79,9 +81,16 @@ jobs:
         if: steps.wasm-cache.outputs.cache-hit != 'true'
         run: tests/sim/build_wasm.sh "$EDGETX_REF" .sim-cache/wasm
 
+      - name: Save TX15 simulator WASM
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .sim-cache/wasm
+          key: ${{ steps.wasm-cache.outputs.cache-primary-key }}
+
       - name: Restore edgetx-cli
         id: cli-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .sim-cache/cli
           key: edgetx-cli-${{ runner.os }}-${{ env.EDGETX_CLI_REV }}
@@ -94,6 +103,13 @@ jobs:
         run: |
           cargo install --locked --root .sim-cache/cli \
             --git https://github.com/EdgeTX/edgetx-package-tools --rev "$EDGETX_CLI_REV"
+
+      - name: Save edgetx-cli
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .sim-cache/cli
+          key: ${{ steps.cli-cache.outputs.cache-primary-key }}
 
       - name: Run simulator scenarios
         env:

@@ -267,11 +267,19 @@ logicalSw:
       duration: 0
    11:
       func: FUNC_AND
-      def: "!L3,!L1"
+      def: "!SE2,!L1"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
       delay: 0
+      duration: 0
+   12:
+      func: FUNC_AND
+      def: "SE2,!L3"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 5
       duration: 0
 customFn: 
    0:
@@ -306,6 +314,10 @@ customFn:
       swtch: "L12"
       func: PLAY_TRACK
       def: "caution,1,2"
+   8:
+      swtch: "L13"
+      func: PLAY_TRACK
+      def: "disarm,1,2"
 flightModeData: 
    0:
       trim: 

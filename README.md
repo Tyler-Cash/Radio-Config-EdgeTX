@@ -25,18 +25,22 @@ weapon **and** steering reversed (forward/back is never reversed).
 
 **Soft-arm (SE):** weapon stays at centre/off until SE is **down AND** the weapon
 stick has been seen at **idle** — you cannot arm into an already-raised stick
-(latch `L3`). Disarm → centre/off (mixer gate + `OVERRIDE_CHANNEL`).
+(latch `L3`). Arming into a raised stick **fails safe** (stays off) and alerts:
+`L13` repeats the `disarm` track every 2 s until the stick returns to idle.
+Disarm → centre/off (mixer gate + `OVERRIDE_CHANNEL`).
 
 **2S low-voltage alarms** on `RxBt`: warn 7.0 V, critical 6.6 V (3.5/3.3 V/cell),
 each sustained ~1 s so weapon-sag won't false-trigger.
 
 **Gimbal LEDs** (`combat.lua`, unchanged mechanism; battery thresholds set to 2S):
 right ring = battery (green→red), left ring = weapon (purple blink when safe but
-commanding; blue→cyan ramp when armed).
+commanding, including SE down into a raised stick; blue→cyan ramp only once the
+latch `L3` is set — the script reads `ls3`, not SE).
 
 **Logical switches:** L1 idle · L2 armed+idle · L3 arm-safe latch · L4 GV1-reversed ·
 L5 SA-mid/down · L6 net weapon-reverse (XOR) · L7/L8 weapon fwd/rev gates ·
-L9 SA-down (steer reverse) · L10/L11 low-volt warn/crit.
+L9 SA-down (steer reverse) · L10/L11 low-volt warn/crit · L12 caution (SE up +
+stick raised) · L13 arm blocked (SE down, latch not set).
 
 > ⚠️ Not yet bench/sim-verified — test in the simulator first (channel monitor +
 > switches), then deploy. Drive directions (CH1/CH2 weight signs) and the alarm
@@ -94,11 +98,11 @@ scenario's first line.
 | Direction: SA up/mid/down, GV1 = 0 | `04_direction_sa` | Also L4/L5/L6/L9; CH2 never reversed |
 | Direction: GV1 = 100 XOR SA | `05_direction_gv1` | Test-only model copy with GV1 = 100 |
 | Soft-arm latch L1/L2/L3, disarm forces CH3 off, re-arm needs idle | `06_soft_arm` | Can't tell OVERRIDE_CHANNEL apart from the mixer gate (both give 0) |
-| Caution L12 | `07_caution_l12` | "Safe" means the latch L3 is not set, so SE down into a raised stick also reads as caution |
+| Caution L12 / arm-blocked L13 | `07_caution_l12`, `06_soft_arm` | L12 = SE up + stick raised; L13 = SE down into a raised stick (exactly one alert at a time; no blip on a normal arm). The sounds themselves aren't observable. |
 | Low-voltage L10/L11 | `08_lowvolt_no_telemetry` | **Partial**: the CLI can't inject telemetry, so only "no false alarm without telemetry" is checked. Thresholds and 1 s sustain **not covered**. RxBt is no longer sent by the current ESC anyway. |
 | Arm timer (Timer 1 on L3) | — | **Not covered**: the CLI can't read timers. The trigger, L3, is covered by `06`. |
 | Sounds (PLAY_TRACK) | — | **Not covered**: the CLI can't observe audio. `validate.py` checks every track file exists. |
-| Gimbal LEDs `combat.lua` | `tests/lua/combat_led_test.lua` | **Standalone, stubbed EdgeTX API** (plain Lua, runs in the `build` job). The CLI can't read the RGB LEDs. |
+| Gimbal LEDs `combat.lua` | `tests/lua/combat_led_test.lua` | **Standalone, stubbed EdgeTX API** (plain Lua, runs in the `build` job). The CLI can't read the RGB LEDs. Includes "arm blocked → purple, not blue". That `getValue("ls3")` returns the latch on the real radio is **not** proven here. |
 
 ---
 

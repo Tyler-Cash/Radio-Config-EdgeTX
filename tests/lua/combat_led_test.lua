@@ -38,7 +38,7 @@ local script = assert(loadfile(SCRIPT))()
 script.init()
 
 local function frame(v)
-  values.RxBt, values.thr, values.se = v.batt or 0, v.thr or -1024, v.se or -1024
+  values.RxBt, values.thr, values.ls3 = v.batt or 0, v.thr or -1024, v.l3 or -1024
   now = v.t or 0
   leds = {}
   script.run()
@@ -54,15 +54,17 @@ frame{ batt = 6.6 };  right({255, 0, 0},   "6.6 V dead")
 frame{ batt = 6.0 };  right({255, 0, 0},   "6.0 V below dead (clamped)")
 frame{ batt = 9.0 };  right({0, 255, 0},   "9.0 V above full (clamped)")
 
--- Weapon ring
-frame{ se = -1024, thr = -1024 };          left({0, 0, 0},       "safe, idle -> off")
-frame{ se = -1024, thr = -1024 + 30 };     left({0, 0, 0},       "safe, inside deadband -> off")
-frame{ se = -1024, thr = 0, t = 0 };       left({128, 0, 128},   "safe + commanding, blink on")
-frame{ se = -1024, thr = 0, t = 20 };      left({0, 0, 0},       "safe + commanding, blink off")
-frame{ se = -1024, thr = 1024, t = 41 };   left({128, 0, 128},   "safe + full, next blink on")
-frame{ se = 1024, thr = -1024 };           left({0, 0, 40},      "armed, idle -> dim blue")
-frame{ se = 1024, thr = 0 };               left({77, 128, 148},  "armed, mid")
-frame{ se = 1024, thr = 1024 };            left({153, 255, 255}, "armed, full -> bright cyan")
+-- Weapon ring (armed = latch L3 via getValue("ls3"), not the raw SE switch)
+frame{ l3 = -1024, thr = -1024 };          left({0, 0, 0},       "safe, idle -> off")
+frame{ l3 = -1024, thr = -1024 + 30 };     left({0, 0, 0},       "safe, inside deadband -> off")
+frame{ l3 = -1024, thr = 0, t = 0 };       left({128, 0, 128},   "safe + commanding, blink on")
+frame{ l3 = -1024, thr = 0, t = 20 };      left({0, 0, 0},       "safe + commanding, blink off")
+frame{ l3 = -1024, thr = 1024, t = 41 };   left({128, 0, 128},   "safe + full, next blink on")
+-- SE down into a raised stick: latch L3 off -> still the warning, never the armed ramp
+frame{ l3 = -1024, thr = 1024, t = 0 };    left({128, 0, 128},   "arm blocked (L3 off), stick up -> purple")
+frame{ l3 = 1024, thr = -1024 };           left({0, 0, 40},      "armed, idle -> dim blue")
+frame{ l3 = 1024, thr = 0 };               left({77, 128, 148},  "armed, mid")
+frame{ l3 = 1024, thr = 1024 };            left({153, 255, 255}, "armed, full -> bright cyan")
 
 if applied == 0 then fail("applyRGBLedColors never called") end
 
