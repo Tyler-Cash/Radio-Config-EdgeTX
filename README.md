@@ -95,11 +95,11 @@ scenario's first line.
 
 | Behaviour | Test | Notes |
 |---|---|---|
-| Harness: right model loaded, Mode 2 | `01_boot_sanity` | Mix count, channels used, GV1, neutral outputs |
+| Harness: right model loaded, Mode 2 | `01_boot_sanity` | Mix count, channels with mixes, GV1, neutral outputs. (The CLI's `channel.used()` misreads EdgeTX's channel *count* as a bitmask; `lib.lua` decodes it.) |
 | Stick mapping (Mode 2, each channel only its own stick) | `02_stick_mapping` | LH→CH1, RV→CH2, LV→CH3, RH→none |
 | Weapon scaling 0/50/100 % and mirror image | `03_weapon_scaling` | Five stick points, forward and reverse |
 | Direction: SA up/mid/down, GV1 = 0 | `04_direction_sa` | Also L4/L5/L6/L9; CH2 never reversed |
-| Direction: GV1 = 100 XOR SA | `05_direction_gv1` | Test-only model copy with GV1 = 100 |
+| Direction: GV1 = 100 XOR SA | `05_direction_gv1` | Test-only model copy with GV1 = 100. **Found a real bug:** L4 was written as `"GV1,0"`, which EdgeTX's YAML reader doesn't parse as a GVAR source, so GV1 never flipped the weapon. Fixed to `gv(0),0`. |
 | Soft-arm latch L1/L2/L3, disarm forces CH3 off, re-arm needs idle | `06_soft_arm` | Can't tell OVERRIDE_CHANNEL apart from the mixer gate (both give 0) |
 | Caution L12 / arm-blocked L13 | `07_caution_l12`, `06_soft_arm` | L12 = SE up + stick raised; L13 = SE down into a raised stick (exactly one alert at a time; no blip on a normal arm). The sounds themselves aren't observable. |
 | Low-voltage L10/L11 | `08_lowvolt_no_telemetry` | **Partial**: the CLI can't inject telemetry, so only "no false alarm without telemetry" is checked. Thresholds and 1 s sustain **not covered**. RxBt is no longer sent by the current ESC anyway. |

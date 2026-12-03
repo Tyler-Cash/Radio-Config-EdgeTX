@@ -11,17 +11,31 @@ SETTLE = 0.5   -- seconds to let mixer / logical switches update after an input 
 
 local checks = 0
 
-function log(fmt, ...) print(string.format(fmt, ...)) end
+local function fmt_msg(fmt, ...)
+  if select("#", ...) == 0 then return fmt end   -- literal text may contain "%"
+  return string.format(fmt, ...)
+end
+
+function log(fmt, ...) print(fmt_msg(fmt, ...)) end
+
+-- Number of channels that have mix lines. EdgeTX's simuGetChannelsUsed()
+-- returns a COUNT, but edgetx-cli's channel.used(i) treats it as a bitmask
+-- (bit i-1), so rebuild the count from those bits.
+function channels_with_mixes()
+  local n = 0
+  for i = 1, 16 do if channel.used(i) then n = n + (1 << (i - 1)) end end
+  return n
+end
 
 function fail(fmt, ...)
-  print("FAIL: " .. string.format(fmt, ...))
+  print("FAIL: " .. fmt_msg(fmt, ...))
   dump_state()
   exit(1)
 end
 
 function ok(fmt, ...)
   checks = checks + 1
-  print("  ok  " .. string.format(fmt, ...))
+  print("  ok  " .. fmt_msg(fmt, ...))
 end
 
 function pass()

@@ -63,7 +63,8 @@ LOGIC = [
     ("FUNC_VNEG",  "Thr,%d" % IDLE_THRESH, 0),   # L1 weapon stick idle
     ("FUNC_AND",   "SE2,L1",               0),   # L2 armed AND idle
     ("FUNC_STICKY","L2,!SE2",              0),   # L3 arm-safe latch (set armed+idle, reset disarm)
-    ("FUNC_VPOS",  "GV1,0",                0),   # L4 base polarity reversed (GV1 > 0)
+    ("FUNC_VPOS",  "gv(0),0",              0),   # L4 base polarity reversed (GV1 > 0); YAML
+                                                     #    source for GV1 is gv(0) -- "GV1" doesn't parse
     ("FUNC_VPOS",  "SA,-50",               0),   # L5 SA mid/down -> weapon reverse
     ("FUNC_XOR",   "L4,L5",                0),   # L6 net weapon reverse
     ("FUNC_AND",   "L3,!L6",               0),   # L7 weapon FORWARD enabled

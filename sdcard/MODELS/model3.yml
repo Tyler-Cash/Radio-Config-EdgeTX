@@ -203,7 +203,7 @@ logicalSw:
       duration: 0
    3:
       func: FUNC_VPOS
-      def: "GV1,0"
+      def: "gv(0),0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0

@@ -4,8 +4,7 @@ log("== 01 boot sanity")
 boot()
 
 expect_eq(channel.mix_count(), CFG.MIX_COUNT, "active mix lines (model " .. CFG.MODEL_NAME .. ")")
-for _, c in ipairs(CFG.CHANNELS_USED) do expect_eq(channel.used(c), true, "CH" .. c .. " in use") end
-expect_eq(channel.used(4), false, "CH4 in use")
+expect_eq(channels_with_mixes(), #CFG.CHANNELS_USED, "channels with mix lines")
 expect_eq(gvar.get(1, 1), 0, "GV1 (FM0) in default model")
 
 -- Neutral pose: safe, weapon idle -> idle LS on, nothing armed, weapon off
