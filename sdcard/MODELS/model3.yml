@@ -318,6 +318,10 @@ customFn:
       swtch: "L13"
       func: PLAY_TRACK
       def: "disarm,1,2"
+   9:
+      swtch: "ON"
+      func: PLAY_SCRIPT
+      def: "rpmmax,1,On"
 flightModeData: 
    0:
       trim: 

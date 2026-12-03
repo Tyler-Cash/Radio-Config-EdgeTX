@@ -41,6 +41,11 @@ jobs:
       - name: LED script test (stubbed EdgeTX API, plain Lua)
         run: lua5.4 tests/lua/combat_led_test.lua
 
+      - name: RPM beep script test (stubbed EdgeTX API, plain Lua)
+        run: |
+          lua5.4 tests/lua/rpm_beep_test.lua $(python3 -c \
+            'import build_model as b; print(b.RPM_MAX, b.RPM_BEEP_PCT, b.RPM_REARM_PCT)')
+
       - name: Publish Release (every commit on main)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2

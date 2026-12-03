@@ -23,6 +23,7 @@ that already has the 2.12.x SD contents (from EdgeTX Buddy):
 
   MODELS/model3.yml           -> the model
   SCRIPTS/RGBLED/combat.lua   -> gimbal LED script
+  SCRIPTS/FUNCTIONS/rpmmax.lua -> weapon at-max-RPM beep
   SOUNDS/en/*.wav             -> F-18/RWR event sounds
 
 Eject the card cleanly before unplugging. See the repo README for the design.
