@@ -93,7 +93,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .sim-cache/cli
-          key: edgetx-cli-${{ runner.os }}-${{ env.EDGETX_CLI_REV }}
+          key: edgetx-cli-${{ runner.os }}-${{ env.EDGETX_CLI_REV }}-${{ hashFiles('tests/sim/edgetx-cli-3.0.patch') }}
 
       - name: System libraries for edgetx-cli
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libgtk-3-dev
@@ -101,8 +101,13 @@ jobs:
       - name: Build edgetx-cli (cache miss only)
         if: steps.cli-cache.outputs.cache-hit != 'true'
         run: |
-          cargo install --locked --root .sim-cache/cli \
-            --git https://github.com/EdgeTX/edgetx-package-tools --rev "$EDGETX_CLI_REV"
+          # tests/sim/edgetx-cli-3.0.patch adapts the CLI to EdgeTX 3.0.0-rc1:
+          # simuStart(tests, utcOffset) takes 2 args, and the module imports
+          # simuAuxSerial* host functions (stubbed as no-ops).
+          git clone --quiet https://github.com/EdgeTX/edgetx-package-tools "$RUNNER_TEMP/etxcli"
+          git -C "$RUNNER_TEMP/etxcli" checkout --quiet "$EDGETX_CLI_REV"
+          git -C "$RUNNER_TEMP/etxcli" apply "$GITHUB_WORKSPACE/tests/sim/edgetx-cli-3.0.patch"
+          cargo install --locked --root .sim-cache/cli --path "$RUNNER_TEMP/etxcli"
 
       - name: Save edgetx-cli
         if: steps.cli-cache.outputs.cache-hit != 'true'

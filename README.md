@@ -64,7 +64,10 @@ CI is the only place these run; nothing is needed on the Mac.
 1. `tests/sim/build_wasm.sh` builds `edgetx-tx15-simulator.wasm` from EdgeTX
    source at `EDGETX_REF`, because the CLI's download site currently serves HTML
    instead of WASM. CI caches the result, keyed on the ref.
-2. `edgetx-cli` is built from a pinned commit (`EDGETX_CLI_REV`) and cached.
+2. `edgetx-cli` is built from a pinned commit (`EDGETX_CLI_REV`) with
+   `tests/sim/edgetx-cli-3.0.patch` applied, then cached. The patch adapts the
+   CLI to the 3.0.0-rc1 module: `simuStart` now takes `(tests, utcOffset)`, and
+   the module imports four `simuAuxSerial*` host functions (no-op stubs).
 3. `tests/sim/run.sh` runs `build_model.py`, then `tests/sim/prepare_sd.py`.
    That script builds throwaway SD cards: the CLI's default card layout, this
    repo's `sdcard/` copied over it, and a `RADIO/radio.yml` that boots straight
