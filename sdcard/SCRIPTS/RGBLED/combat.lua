@@ -2,9 +2,10 @@
 --
 -- Right gimbal ring (LEDs 0-9)  : battery gauge, green (full) -> red (dead)
 -- Left  gimbal ring (LEDs 10-19): weapon indicator
---     * SAFE (SE up) + weapon throttle commanded above zero -> BLINK PURPLE (warning)
---     * ARMED (SE down)                                     -> throttle ramp, dim blue -> bright cyan
---     * SAFE + throttle at zero                             -> off
+--     * NOT ARMED (latch L3 off) + throttle above zero -> BLINK PURPLE (warning)
+--       (includes SE down into a raised stick: arm blocked)
+--     * ARMED (latch L3 on)                             -> throttle ramp, dim blue -> bright cyan
+--     * NOT ARMED + throttle at zero                    -> off
 --   Purple appears ONLY in the safe+commanding state, and only on the left ring.
 --
 -- Runs continuously via an "RGB leds" special function with the switch set to ON.
@@ -27,8 +28,10 @@ local CFG = {
   WEAPON_MAX      =  1024,  -- source value at full throttle
   WEAPON_DEADBAND =  40,    -- ignore tiny values just off the bottom
 
-  -- Arm switch: SE down (>0) = armed/live, SE up = safe.
-  ARM_SRC = "se",
+  -- Armed = the model's arm-safe latch L3 (>0), NOT the raw SE switch: SE down
+  -- into a raised weapon stick leaves L3 off, so the ring keeps warning (purple)
+  -- instead of showing the armed ramp.
+  ARM_SRC = "ls3",
 
   -- Purple warning blink: getTime() ticks for a full on+off cycle (~400ms = 2.5 Hz).
   BLINK_PERIOD = 40,

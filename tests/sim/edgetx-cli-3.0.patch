@@ -1,0 +1,58 @@
+diff --git a/src/simulator/runtime.rs b/src/simulator/runtime.rs
+index afc3561..08f801e 100644
+--- a/src/simulator/runtime.rs
++++ b/src/simulator/runtime.rs
+@@ -169,6 +169,12 @@ unsafe extern "C" fn host_simu_lcd_notify(_exec_env: sys::wasm_exec_env_t) {
+     LCD_READY.store(true, Ordering::Relaxed);
+ }
+ 
++// EdgeTX >= 3.0.0-rc1 aux serial bridge imports: no serial host, so no-ops.
++unsafe extern "C" fn host_simu_aux_serial_start(_e: sys::wasm_exec_env_t, _p: i32, _b: i32, _enc: i32) {}
++unsafe extern "C" fn host_simu_aux_serial_stop(_e: sys::wasm_exec_env_t, _p: i32) {}
++unsafe extern "C" fn host_simu_aux_serial_set_baudrate(_e: sys::wasm_exec_env_t, _p: i32, _b: i32) {}
++unsafe extern "C" fn host_simu_aux_serial_send_buffer(_e: sys::wasm_exec_env_t, _p: i32, _d: i32, _l: i32) {}
++
+ /// Register the 4 host import functions with WAMR under the "env" module.
+ fn register_env_natives() -> Result<(), SimulatorError> {
+     // Heap-allocate the symbols array so it lives for the process lifetime.
+@@ -198,6 +204,30 @@ fn register_env_natives() -> Result<(), SimulatorError> {
+             signature: c"()".as_ptr(),
+             attachment: std::ptr::null_mut(),
+         },
++        sys::NativeSymbol {
++            symbol: c"simuAuxSerialStart".as_ptr(),
++            func_ptr: host_simu_aux_serial_start as *mut c_void,
++            signature: c"(iii)".as_ptr(),
++            attachment: std::ptr::null_mut(),
++        },
++        sys::NativeSymbol {
++            symbol: c"simuAuxSerialStop".as_ptr(),
++            func_ptr: host_simu_aux_serial_stop as *mut c_void,
++            signature: c"(i)".as_ptr(),
++            attachment: std::ptr::null_mut(),
++        },
++        sys::NativeSymbol {
++            symbol: c"simuAuxSerialSetBaudrate".as_ptr(),
++            func_ptr: host_simu_aux_serial_set_baudrate as *mut c_void,
++            signature: c"(ii)".as_ptr(),
++            attachment: std::ptr::null_mut(),
++        },
++        sys::NativeSymbol {
++            symbol: c"simuAuxSerialSendBuffer".as_ptr(),
++            func_ptr: host_simu_aux_serial_send_buffer as *mut c_void,
++            signature: c"(iii)".as_ptr(),
++            attachment: std::ptr::null_mut(),
++        },
+     ]));
+ 
+     let ok = unsafe {
+@@ -433,7 +463,8 @@ impl Runtime {
+         };
+         let func = Function::find_export_func(&state.instance, "simuStart")
+             .map_err(|e| SimulatorError::Runtime(format!("finding simuStart: {e}")))?;
+-        func.call(&state.instance, &vec![WasmValue::I32(0)])
++        // EdgeTX >= 3.0.0-rc1: simuStart(bool tests, int32_t utcOffset)
++        func.call(&state.instance, &vec![WasmValue::I32(0), WasmValue::I32(0)])
+             .map_err(|e| SimulatorError::Runtime(format!("calling simuStart: {e}")))?;
+         log::debug!("WAMR: simuStart done");
+         Ok(())
