@@ -303,22 +303,14 @@ customFn:
       func: PLAY_TRACK
       def: "disarm,1,1x"
    5:
-      swtch: "L10"
-      func: PLAY_TRACK
-      def: "lowbat,1,1x"
-   6:
-      swtch: "L11"
-      func: PLAY_TRACK
-      def: "critbat,1,2"
-   7:
       swtch: "L12"
       func: PLAY_TRACK
       def: "caution,1,2"
-   8:
+   6:
       swtch: "L13"
       func: PLAY_TRACK
       def: "disarm,1,2"
-   9:
+   7:
       swtch: "ON"
       func: PLAY_SCRIPT
       def: "rpmmax,1,On"
@@ -364,6 +356,19 @@ flightModeData:
          14:
             val: 0
 thrTraceSrc: Thr
+switchWarning: 
+   SA:
+      pos: up
+   SB:
+      pos: up
+   SC:
+      pos: up
+   SD:
+      pos: up
+   SE:
+      pos: up
+   SF:
+      pos: up
 rssiSource: none
 rfAlarms: 
    warning: 45
@@ -904,9 +909,9 @@ customSwitches:
    SW1:
       name: ""
       type: 2POS
-      group: 1
-      start: START_ON
-      state: 1
+      group: 0
+      start: START_OFF
+      state: 0
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -920,7 +925,7 @@ customSwitches:
    SW2:
       name: ""
       type: 2POS
-      group: 1
+      group: 0
       start: START_OFF
       state: 0
       onColorLuaOverride: OFF
@@ -936,7 +941,7 @@ customSwitches:
    SW3:
       name: ""
       type: 2POS
-      group: 1
+      group: 0
       start: START_OFF
       state: 0
       onColorLuaOverride: OFF
@@ -952,7 +957,7 @@ customSwitches:
    SW4:
       name: ""
       type: 2POS
-      group: 1
+      group: 0
       start: START_OFF
       state: 0
       onColorLuaOverride: OFF
@@ -968,7 +973,7 @@ customSwitches:
    SW5:
       name: ""
       type: 2POS
-      group: 1
+      group: 0
       start: START_OFF
       state: 0
       onColorLuaOverride: OFF
@@ -984,7 +989,7 @@ customSwitches:
    SW6:
       name: ""
       type: 2POS
-      group: 1
+      group: 0
       start: START_OFF
       state: 0
       onColorLuaOverride: OFF

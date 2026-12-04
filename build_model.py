@@ -54,6 +54,11 @@ RPM_MAX       = 12000  # ESC/weapon max RPM (placeholder until measured)
 RPM_BEEP_PCT  = 95     # beep once when RPM >= this % of RPM_MAX
 RPM_REARM_PCT = 85     # ...and re-arm the beep once RPM drops below this %
 
+# Startup checks. Throttle warning (Thr = weapon stick at idle) stays enabled
+# (template disableThrottleWarning: 0). Switch warning: every physical switch in
+# its normal position -- SE up (safe), SA up (normal direction), the rest up.
+SWITCH_WARN = ["SA", "SB", "SC", "SD", "SE", "SF"]   # all must be UP at power-on
+
 # mix line: (destCh0, srcRaw, weight, offset, mltpx, swtch, name)
 MIXES = [
     # CH1 steering (Rud), reversed when SA down (L9)
@@ -93,8 +98,10 @@ CUSTOM_FN = [
     ("!L3",  "OVERRIDE_CHANNEL", "2,0,1"),         # force CH3 to centre/off unless arm-safe
     ("L3",   "PLAY_TRACK",       "armed,1,1x"),    # weapon armed  -> ALR-67 missile launch x4
     ("!L3",  "PLAY_TRACK",       "disarm,1,1x"),   # weapon safe   -> deedle-deedle
-    ("L10",  "PLAY_TRACK",       "lowbat,1,1x"),   # low volt      -> "Fuel low" (once)
-    ("L11",  "PLAY_TRACK",       "critbat,1,2"),   # critical volt -> "Bingo!" low, near-constant (every 2 s)
+    # Battery alarms SILENCED: the current ESC doesn't send RxBt. L10/L11 stay
+    # defined; uncomment these two lines to re-enable once telemetry is fixed.
+    # ("L10",  "PLAY_TRACK",       "lowbat,1,1x"),   # low volt      -> "Fuel low" (once)
+    # ("L11",  "PLAY_TRACK",       "critbat,1,2"),   # critical volt -> "Bingo!" low, near-constant (every 2 s)
     ("L12",  "PLAY_TRACK",       "caution,1,2"),   # weapon hot while safe -> A320 cavalry x4 (every 2 s)
     ("L13",  "PLAY_TRACK",       "disarm,1,2"),    # arm blocked (stick not idle) -> deedle every 2 s: NOT armed
     ("ON",   "PLAY_SCRIPT",      "rpmmax,1,On"),   # weapon reached max RPM -> double beep (rpmmax.lua)
@@ -177,6 +184,23 @@ def write_rpm_script():
     io.open(RPM_SCRIPT, "w", encoding="utf-8", newline="").write(body)
     print("wrote", RPM_SCRIPT)
 
+def switch_warning():
+    out = ["switchWarning: "]
+    for sw in SWITCH_WARN:
+        out += ["   %s:" % sw, "      pos: up"]
+    return out
+
+def normalize_custom_switches(lines):
+    """SW1-SW6 back to 'normal': no radio group, start OFF (template has them in
+    group 1 with SW1 forced ON at startup)."""
+    a = lines.index("customSwitches: ")
+    for i in range(a + 1, len(lines)):
+        l = lines[i]
+        if l and l[0].isalpha(): break
+        if l.strip().startswith("group:"): lines[i] = "      group: 0"
+        elif l.strip().startswith("start:"): lines[i] = "      start: START_OFF"
+        elif l.strip().startswith("state:"): lines[i] = "      state: 0"
+
 TIMER = ["timers: ", "   0:", "      start: 0", '      swtch: "L3"', "      value: 0",
          "      mode: START", "      countdownBeep: 0", "      minuteBeep: 0", "      persistent: 0",
          "      countdownStart: 0", "      showElapsed: 0", "      extraHaptic: 0", '      name: "Arm"']
@@ -210,6 +234,10 @@ def main():
     lines[a:b] = main_page()
     t = find("telemetryProtocol:")
     lines[t:t] = TIMER
+    assert find("switchWarning:") == -1, "template already has switchWarning"
+    r = find("rssiSource:")
+    lines[r:r] = switch_warning()
+    normalize_custom_switches(lines)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     io.open(OUT, "w", encoding="utf-8", newline="").write("\n".join(lines))

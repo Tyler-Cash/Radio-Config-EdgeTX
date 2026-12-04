@@ -29,6 +29,13 @@ def check_model():
         wav = m.group(1) + ".wav"
         if not os.path.exists(os.path.join(SND, wav)):
             errors.append("PLAY_TRACK references missing sound: %s" % wav)
+    # startup safety checks: throttle (weapon stick) idle + every switch up (SE = safe)
+    txt = "\n".join(t)
+    if "disableThrottleWarning: 0" not in txt:
+        errors.append("model3.yml: throttle warning disabled (weapon stick idle check)")
+    for sw in ("SA", "SB", "SC", "SD", "SE", "SF"):
+        if not re.search(r"switchWarning: \n(?:   \w+:\n      pos: \w+\n)*   %s:\n      pos: up\n" % sw, txt + "\n"):
+            errors.append("model3.yml: startup switch warning missing '%s up'" % sw)
     print("model3.yml: %d top-level keys, sections OK" % len(keys) if not (dups or missing) else "model3.yml: ISSUES")
 
 def check_wavs():
