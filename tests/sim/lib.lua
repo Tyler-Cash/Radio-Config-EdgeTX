@@ -67,7 +67,7 @@ function ls(i) return logicalswitch.get(i) end
 
 function dump_state()
   local s = {}
-  for c = 1, 4 do s[#s + 1] = string.format("CH%d=%d", c, channel.get(c)) end
+  for c = 1, 5 do s[#s + 1] = string.format("CH%d=%d", c, channel.get(c)) end
   local on = {}
   for i = 1, math.max(CFG.LS_COUNT, 12) do if ls(i) then on[#on + 1] = "L" .. i end end
   print("  state: " .. table.concat(s, " ") .. "  LS on: " .. (#on > 0 and table.concat(on, ",") or "none")

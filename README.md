@@ -14,6 +14,7 @@ Never hand-edit the card.
 | CH1 | Steering | **Rud** — left stick L/R → BBB white |
 | CH2 | Forward/back | **Ele** — right stick U/D → BBB yellow |
 | CH3 | Weapon | **Thr** — left stick U/D → weapon ESC (reversible) |
+| CH5 | ELRS arm | **SE** — down = armed (receiver arm state; the weapon is still latched on CH3) |
 
 **Weapon (reversible / 3D ESC):** channel centre (0 %) = idle/off, +100 % = full
 fwd, −100 % = full rev. Stick bottom (rest) = off, **mid-stick = 50 %**, top = 100 %.
@@ -113,6 +114,7 @@ scenario's first line.
 | Direction: SA up/mid/down, GV1 = 0 | `04_direction_sa` | Also L4/L5/L6/L9; CH2 never reversed |
 | Direction: GV1 = 100 XOR SA | `05_direction_gv1` | Test-only model copy with GV1 = 100. **Found a real bug:** L4 was written as `"GV1,0"`, which EdgeTX's YAML reader doesn't parse as a GVAR source, so GV1 never flipped the weapon. Fixed to `gv(0),0`. |
 | Soft-arm latch L1/L2/L3, disarm forces CH3 off, re-arm needs idle | `06_soft_arm` | Can't tell OVERRIDE_CHANNEL apart from the mixer gate (both give 0) |
+| CH5 ELRS arm follows SE (incl. arm-blocked) | `09_elrs_arm_ch5` | What the Kakapo does with the arm state is not simulated |
 | Caution L12 / arm-blocked L13 | `07_caution_l12`, `06_soft_arm` | L12 = SE up + stick raised; L13 = SE down into a raised stick (exactly one alert at a time; no blip on a normal arm). The sounds themselves aren't observable. |
 | Startup checks (throttle idle, SA–SF up) | `validate.py` | The simulator boots with checks disabled, so only the generated settings are checked |
 | Low-voltage L10/L11 | `08_lowvolt_no_telemetry` | Alarm sounds are **silenced** for now. **Partial**: the CLI can't inject telemetry, so only "no false alarm without telemetry" is checked. Thresholds and 1 s sustain **not covered**. RxBt is no longer sent by the current ESC anyway. |

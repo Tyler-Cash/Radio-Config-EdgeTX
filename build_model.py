@@ -11,6 +11,7 @@ CONTROL LAYOUT
   CH1 steering     = Rud  (left stick L/R)      -> BBB white
   CH2 forward/back = Ele  (right stick U/D)     -> BBB yellow
   CH3 weapon       = Thr  (left stick U/D)      -> weapon ESC (REVERSIBLE / 3D)
+  CH5 ELRS arm     = SE   (down = armed)        -> receiver arm state
 
 WEAPON (reversible ESC: channel 0% = idle/off, +100% fwd, -100% rev)
   Stick bottom (rest) -> 0% (off).  Mid-stick -> 50%.  Top -> 100%.
@@ -69,6 +70,10 @@ MIXES = [
     # CH3 weapon (Thr): off at rest, 50% at mid, 100% at top; fwd/rev gated
     (2, "I2",   50,  50, "REPL", "L7",  "WpnF"),   # forward  (armsafe & not net-reverse)
     (2, "I2",  -50, -50, "REPL", "L8",  "WpnR"),   # reverse  (armsafe & net-reverse)
+    # CH5 = ExpressLRS arm (AUX1, crsfArmingMode 0 = "CH5"): follows SE like the old
+    # AERO model. The receiver (Kakapo) appears to need ELRS "armed" to drive the
+    # weapon. The weapon itself is still gated by the L3 soft-arm latch on CH3.
+    (4, "SE",  100, 0, "ADD",  "NONE", "Arm"),
 ]
 
 # logical switch: (func, def, delay)
