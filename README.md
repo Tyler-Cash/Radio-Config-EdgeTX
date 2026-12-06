@@ -13,26 +13,27 @@ Never hand-edit the card.
 |----|----------|----------------|
 | CH1 | Steering | **Rud** — left stick L/R → BBB white |
 | CH2 | Forward/back | **Ele** — right stick U/D → BBB yellow |
-| CH3 | Weapon | **Thr** — left stick U/D → weapon ESC (reversible) |
+| CH3 | Weapon | **Thr** — left stick U/D → weapon ESC (one-way, e.g. stock BLHeli) |
 | CH5 | ELRS arm | **SE** — down = armed (receiver arm state; the weapon is still latched on CH3) |
 
-**Weapon (reversible / 3D ESC):** channel centre (0 %) = idle/off, +100 % = full
-fwd, −100 % = full rev. Stick bottom (rest) = off, **mid-stick = 50 %**, top = 100 %.
-Spin direction = **`GV1`** (Model → Global Variables: 0 = normal, 100 = reversed —
-the single motor-polarity swap) **XOR** the live `SA` reversal.
+**Weapon (one-way ESC):** −100 % (1000 µs) = stop, +100 % (2000 µs) = full.
+Armed, the left stick maps straight through: bottom (rest) = stop, mid = half,
+top = full. Not armed, CH3 is **held at −100 %**, so the ESC sees a low signal
+at power-up and arms, and the motor stays stopped. The radio does not reverse
+the weapon; set spin direction in the ESC or by swapping two motor wires.
 
-**`SA` (3-pos) live reversal:** up = normal · mid = weapon reversed · down =
-weapon **and** steering reversed (forward/back is never reversed).
+**`SA` (3-pos):** down = steering reversed (forward/back is never reversed);
+up/mid = normal.
 
-**Soft-arm (SE):** weapon stays at centre/off until SE is **down AND** the weapon
+**Soft-arm (SE):** weapon stays at stop until SE is **down AND** the weapon
 stick has been seen at **idle** — you cannot arm into an already-raised stick
-(latch `L3`). Arming into a raised stick **fails safe** (stays off) and alerts:
-`L13` repeats the `disarm` track every 2 s until the stick returns to idle.
-Disarm → centre/off (mixer gate + `OVERRIDE_CHANNEL`).
+(latch `L3`). Arming into a raised stick **fails safe** (stays at stop) and alerts:
+`L8` repeats the `disarm` track every 2 s until the stick returns to idle.
+Disarm → −100 % / stop (base mix + `OVERRIDE_CHANNEL`).
 
 **2S low-voltage alarms** on `RxBt`: warn 7.0 V, critical 6.6 V (3.5/3.3 V/cell),
 each sustained ~1 s so weapon-sag won't false-trigger. **Currently silenced**:
-the ESC no longer sends `RxBt`. `L10`/`L11` are still defined; uncomment their
+the ESC no longer sends `RxBt`. `L5`/`L6` are still defined; uncomment their
 two `PLAY_TRACK` lines in `CUSTOM_FN` to re-enable.
 
 **Startup checks:** throttle warning (weapon stick must be at idle) and a switch
@@ -50,10 +51,9 @@ right ring = battery (green→red), left ring = weapon (purple blink when safe b
 commanding, including SE down into a raised stick; blue→cyan ramp only once the
 latch `L3` is set — the script reads `ls3`, not SE).
 
-**Logical switches:** L1 idle · L2 armed+idle · L3 arm-safe latch · L4 GV1-reversed ·
-L5 SA-mid/down · L6 net weapon-reverse (XOR) · L7/L8 weapon fwd/rev gates ·
-L9 SA-down (steer reverse) · L10/L11 low-volt warn/crit · L12 caution (SE up +
-stick raised) · L13 arm blocked (SE down, latch not set).
+**Logical switches:** L1 idle · L2 armed+idle · L3 arm-safe latch ·
+L4 SA-down (steer reverse) · L5/L6 low-volt warn/crit · L7 caution (SE up +
+stick raised) · L8 arm blocked (SE down, latch not set).
 
 > ⚠️ Not yet bench/sim-verified — test in the simulator first (channel monitor +
 > switches), then deploy. Drive directions (CH1/CH2 weight signs) and the alarm
@@ -108,16 +108,15 @@ scenario's first line.
 
 | Behaviour | Test | Notes |
 |---|---|---|
-| Harness: right model loaded, Mode 2 | `01_boot_sanity` | Mix count, channels with mixes, GV1, neutral outputs. (The CLI's `channel.used()` misreads EdgeTX's channel *count* as a bitmask; `lib.lua` decodes it.) |
+| Harness: right model loaded, Mode 2 | `01_boot_sanity` | Mix count, channels with mixes, neutral outputs (weapon at stop). (The CLI's `channel.used()` misreads EdgeTX's channel *count* as a bitmask; `lib.lua` decodes it.) |
 | Stick mapping (Mode 2, each channel only its own stick) | `02_stick_mapping` | LH→CH1, RV→CH2, LV→CH3, RH→none |
-| Weapon scaling 0/50/100 % and mirror image | `03_weapon_scaling` | Five stick points, forward and reverse |
-| Direction: SA up/mid/down, GV1 = 0 | `04_direction_sa` | Also L4/L5/L6/L9; CH2 never reversed |
-| Direction: GV1 = 100 XOR SA | `05_direction_gv1` | Test-only model copy with GV1 = 100. **Found a real bug:** L4 was written as `"GV1,0"`, which EdgeTX's YAML reader doesn't parse as a GVAR source, so GV1 never flipped the weapon. Fixed to `gv(0),0`. |
-| Soft-arm latch L1/L2/L3, disarm forces CH3 off, re-arm needs idle | `06_soft_arm` | Can't tell OVERRIDE_CHANNEL apart from the mixer gate (both give 0) |
+| Weapon scaling, one-way −100/−50/0/50/100 % | `03_weapon_scaling` | Five stick points; SA mid/down don't reverse the weapon |
+| SA up/mid/down: steering reverse only | `04_direction_sa` | Also L4; CH2 and CH3 never reversed |
+| Soft-arm latch L1/L2/L3, disarm forces CH3 to stop, re-arm needs idle | `06_soft_arm` | Can't tell OVERRIDE_CHANNEL apart from the base mix (both give −100 %) |
 | CH5 ELRS arm follows SE (incl. arm-blocked) | `09_elrs_arm_ch5` | What the Kakapo does with the arm state is not simulated |
-| Caution L12 / arm-blocked L13 | `07_caution_l12`, `06_soft_arm` | L12 = SE up + stick raised; L13 = SE down into a raised stick (exactly one alert at a time; no blip on a normal arm). The sounds themselves aren't observable. |
+| Caution L7 / arm-blocked L8 | `07_caution_l12`, `06_soft_arm` | L7 = SE up + stick raised; L8 = SE down into a raised stick (exactly one alert at a time; no blip on a normal arm). The sounds themselves aren't observable. |
 | Startup checks (throttle idle, SA–SF up) | `validate.py` | The simulator boots with checks disabled, so only the generated settings are checked |
-| Low-voltage L10/L11 | `08_lowvolt_no_telemetry` | Alarm sounds are **silenced** for now. **Partial**: the CLI can't inject telemetry, so only "no false alarm without telemetry" is checked. Thresholds and 1 s sustain **not covered**. RxBt is no longer sent by the current ESC anyway. |
+| Low-voltage L5/L6 | `08_lowvolt_no_telemetry` | Alarm sounds are **silenced** for now. **Partial**: the CLI can't inject telemetry, so only "no false alarm without telemetry" is checked. Thresholds and 1 s sustain **not covered**. RxBt is no longer sent by the current ESC anyway. |
 | Arm timer (Timer 1 on L3) | — | **Not covered**: the CLI can't read timers. The trigger, L3, is covered by `06`. |
 | Sounds (PLAY_TRACK) | — | **Not covered**: the CLI can't observe audio. `validate.py` checks every track file exists. |
 | RPM at-speed beep `rpmmax.lua` | `tests/lua/rpm_beep_test.lua` | **Standalone, stubbed EdgeTX API**: thresholds from CONFIG, single beep, hysteresis, missing sensor. The simulator can't inject RPM or hear tones. |

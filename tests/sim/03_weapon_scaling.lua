@@ -1,17 +1,17 @@
--- 03 weapon scaling (reversible ESC): bottom 0 %, mid 50 %, top 100 %;
--- reverse direction is the mirror image (0 / -50 / -100 %).
--- From build_model.py: WpnF = I2 * 50 % + 50 %, WpnR = I2 * -50 % - 50 %.
-log("== 03 weapon scaling")
+-- 03 weapon scaling (one-way ESC): armed, the left stick maps straight through,
+-- bottom -100 % (1000 us, stop) .. mid 0 % .. top +100 % (2000 us, full).
+-- SA no longer reverses the weapon (a one-way ESC can't).
+log("== 03 weapon scaling (one-way)")
 boot()
 arm_from_idle()
 
-local points = { {-1, 0}, {-0.5, HALF / 2}, {0, HALF}, {0.5, HALF * 3 / 2}, {1, FULL} }
+local points = { {-1, -FULL}, {-0.5, -HALF}, {0, 0}, {0.5, HALF}, {1, FULL} }
+for _, p in ipairs(points) do
+  weapon(p[1]); settle(); expect_ch(3, p[2], string.format("stick %+.1f", p[1]))
+end
 
-log("-- forward (SA up, GV1 0)")
-sa(SA_UP)
-for _, p in ipairs(points) do weapon(p[1]); settle(); expect_ch(3, p[2], string.format("fwd stick %+.1f", p[1])) end
-
-log("-- reverse (SA mid)")
-weapon(-1); sa(SA_MID); settle()
-for _, p in ipairs(points) do weapon(p[1]); settle(); expect_ch(3, -p[2], string.format("rev stick %+.1f", p[1])) end
+log("-- SA mid/down do not reverse the weapon")
+weapon(1)
+sa(SA_MID);  settle(); expect_ch(3, FULL, "stick top, SA mid")
+sa(SA_DOWN); settle(); expect_ch(3, FULL, "stick top, SA down")
 pass()

@@ -3,8 +3,8 @@
 log("== 02 stick mapping")
 boot()
 arm_from_idle()             -- so CH3 is live and can show whether it moves
-weapon(0); settle()         -- weapon at mid: CH3 = 50 %
-local w = HALF
+weapon(0); settle()         -- weapon at mid: CH3 = 0 % (one-way ESC: half speed)
+local w = 0
 
 log("-- LH (left stick L/R) -> CH1 only")
 steer(1);  settle(); expect_ch(1,  FULL, "LH right"); expect_ch(2, 0, "LH right"); expect_ch(3, w, "LH right")

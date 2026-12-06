@@ -62,7 +62,7 @@ mixData:
    flightModes: 000000000
    weight: -100
    offset: 0
-   swtch: "L9"
+   swtch: "L4"
    delayUp: 0
    delayDown: 0
    speedUp: 0
@@ -90,18 +90,18 @@ mixData:
    srcRaw: "I2"
    carryTrim: 0
    mixWarn: 0
-   mltpx: REPL
+   mltpx: ADD
    delayPrec: 0
    speedPrec: 0
    flightModes: 000000000
-   weight: 50
-   offset: 50
-   swtch: "L7"
+   weight: 0
+   offset: -100
+   swtch: "NONE"
    delayUp: 0
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "WpnF"
+   name: "WpnOff"
  -
    destCh: 2
    srcRaw: "I2"
@@ -111,14 +111,14 @@ mixData:
    delayPrec: 0
    speedPrec: 0
    flightModes: 000000000
-   weight: -50
-   offset: -50
-   swtch: "L8"
+   weight: 100
+   offset: 0
+   swtch: "L3"
    delayUp: 0
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "WpnR"
+   name: "Wpn"
  -
    destCh: 4
    srcRaw: "SE"
@@ -220,53 +220,13 @@ logicalSw:
       duration: 0
    3:
       func: FUNC_VPOS
-      def: "gv(0),0"
-      andsw: "NONE"
-      lsPersist: 0
-      lsState: 0
-      delay: 0
-      duration: 0
-   4:
-      func: FUNC_VPOS
-      def: "SA,-50"
-      andsw: "NONE"
-      lsPersist: 0
-      lsState: 0
-      delay: 0
-      duration: 0
-   5:
-      func: FUNC_XOR
-      def: "L4,L5"
-      andsw: "NONE"
-      lsPersist: 0
-      lsState: 0
-      delay: 0
-      duration: 0
-   6:
-      func: FUNC_AND
-      def: "L3,!L6"
-      andsw: "NONE"
-      lsPersist: 0
-      lsState: 0
-      delay: 0
-      duration: 0
-   7:
-      func: FUNC_AND
-      def: "L3,L6"
-      andsw: "NONE"
-      lsPersist: 0
-      lsState: 0
-      delay: 0
-      duration: 0
-   8:
-      func: FUNC_VPOS
       def: "SA,50"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
       delay: 0
       duration: 0
-   9:
+   4:
       func: FUNC_VNEG
       def: "tele(10),70"
       andsw: "NONE"
@@ -274,7 +234,7 @@ logicalSw:
       lsState: 0
       delay: 10
       duration: 0
-   10:
+   5:
       func: FUNC_VNEG
       def: "tele(10),66"
       andsw: "NONE"
@@ -282,7 +242,7 @@ logicalSw:
       lsState: 0
       delay: 10
       duration: 0
-   11:
+   6:
       func: FUNC_AND
       def: "!SE2,!L1"
       andsw: "NONE"
@@ -290,7 +250,7 @@ logicalSw:
       lsState: 0
       delay: 0
       duration: 0
-   12:
+   7:
       func: FUNC_AND
       def: "SE2,!L3"
       andsw: "NONE"
@@ -310,7 +270,7 @@ customFn:
    2:
       swtch: "!L3"
       func: OVERRIDE_CHANNEL
-      def: "2,0,1"
+      def: "2,-100,1"
    3:
       swtch: "L3"
       func: PLAY_TRACK
@@ -320,11 +280,11 @@ customFn:
       func: PLAY_TRACK
       def: "disarm,1,1x"
    5:
-      swtch: "L12"
+      swtch: "L7"
       func: PLAY_TRACK
       def: "caution,1,2"
    6:
-      swtch: "L13"
+      swtch: "L8"
       func: PLAY_TRACK
       def: "disarm,1,2"
    7:
