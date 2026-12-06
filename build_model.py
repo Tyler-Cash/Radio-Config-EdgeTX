@@ -10,25 +10,20 @@ Mode-2 radio, inputs: I0=Rud(left L/R), I1=Ele(right U/D), I2=Thr(left U/D), I3=
 CONTROL LAYOUT
   CH1 steering     = Rud  (left stick L/R)      -> BBB white
   CH2 forward/back = Ele  (right stick U/D)     -> BBB yellow
-  CH3 weapon       = Thr  (left stick U/D)      -> weapon ESC (REVERSIBLE / 3D)
+  CH3 weapon       = Thr  (left stick U/D)      -> weapon ESC (ONE-WAY, e.g. stock BLHeli)
   CH5 ELRS arm     = SE   (down = armed)        -> receiver arm state
 
-WEAPON (reversible ESC: channel 0% = idle/off, +100% fwd, -100% rev)
-  Stick bottom (rest) -> 0% (off).  Mid-stick -> 50%.  Top -> 100%.
-  Spin direction = GV1 polarity XOR live SA reversal.
-  Disarmed (or armed-but-not-idle-first) -> forced to centre (off).
+WEAPON (one-way ESC: -100% = 1000 us = stop, +100% = 2000 us = full)
+  Armed: stick bottom (rest) -> -100% (stop), mid -> 0%, top -> +100%.
+  Not armed (or armed-but-not-idle-first) -> held at -100% (stop), so the ESC
+  sees a low signal at power-up and arms. Spin direction is set in the ESC /
+  motor wiring; the radio no longer reverses the weapon.
 
-GV1  (Model -> Global Variables): weapon direction / motor-polarity fix.
-     0 = normal, 100 = reversed. One value flips spin direction.
-
-SA (3-pos) live reversal:
-  up   = normal
-  mid  = weapon reversed
-  down = weapon + steering reversed   (forward/back NOT reversed)
+SA (3-pos): down = steering reversed (forward/back NOT reversed); up/mid normal.
 
 ARM = SE (down = armed). Arm is "soft": the weapon only goes live after SE is
 down AND the weapon stick has been seen at idle (can't arm into a spun-up stick).
-Arming into a raised stick fails safe (not armed) and alerts: L13 repeats the
+Arming into a raised stick fails safe (not armed) and alerts: L8 repeats the
 "disarm" track every 2 s until the stick returns to idle.
 
 2S low-voltage alarms on RxBt (tele10): warn 7.0 V, critical 6.6 V (3.5/3.3 V/cell).
@@ -57,19 +52,19 @@ RPM_REARM_PCT = 85     # ...and re-arm the beep once RPM drops below this %
 
 # Startup checks. Throttle warning (Thr = weapon stick at idle) stays enabled
 # (template disableThrottleWarning: 0). Switch warning: every physical switch in
-# its normal position -- SE up (safe), SA up (normal direction), the rest up.
+# its normal position -- SE up (safe), SA up (steering normal), the rest up.
 SWITCH_WARN = ["SA", "SB", "SC", "SD", "SE", "SF"]   # all must be UP at power-on
 
 # mix line: (destCh0, srcRaw, weight, offset, mltpx, swtch, name)
 MIXES = [
-    # CH1 steering (Rud), reversed when SA down (L9)
+    # CH1 steering (Rud), reversed when SA down (L4)
     (0, "I0",  100, 0, "ADD",  "NONE", "Steer"),
-    (0, "I0", -100, 0, "REPL", "L9",   "SteerR"),
+    (0, "I0", -100, 0, "REPL", "L4",   "SteerR"),
     # CH2 forward/back (Ele) -- direction set on the bench; flip weight sign if wrong
     (1, "I1",  100, 0, "ADD",  "NONE", "Drive"),
     # CH3 weapon (Thr): off at rest, 50% at mid, 100% at top; fwd/rev gated
-    (2, "I2",   50,  50, "REPL", "L7",  "WpnF"),   # forward  (armsafe & not net-reverse)
-    (2, "I2",  -50, -50, "REPL", "L8",  "WpnR"),   # reverse  (armsafe & net-reverse)
+    (2, "I2",    0, -100, "ADD", "NONE", "WpnOff"), # base: constant -100 % = stop
+    (2, "I2",  100,    0, "REPL", "L3",  "Wpn"),    # armed (latch L3): full stick range
     # CH5 = ExpressLRS arm (AUX1, crsfArmingMode 0 = "CH5"): follows SE like the old
     # AERO model. The receiver (Kakapo) appears to need ELRS "armed" to drive the
     # weapon. The weapon itself is still gated by the L3 soft-arm latch on CH3.
@@ -81,17 +76,11 @@ LOGIC = [
     ("FUNC_VNEG",  "Thr,%d" % IDLE_THRESH, 0),   # L1 weapon stick idle
     ("FUNC_AND",   "SE2,L1",               0),   # L2 armed AND idle
     ("FUNC_STICKY","L2,!SE2",              0),   # L3 arm-safe latch (set armed+idle, reset disarm)
-    ("FUNC_VPOS",  "gv(0),0",              0),   # L4 base polarity reversed (GV1 > 0); YAML
-                                                     #    source for GV1 is gv(0) -- "GV1" doesn't parse
-    ("FUNC_VPOS",  "SA,-50",               0),   # L5 SA mid/down -> weapon reverse
-    ("FUNC_XOR",   "L4,L5",                0),   # L6 net weapon reverse
-    ("FUNC_AND",   "L3,!L6",               0),   # L7 weapon FORWARD enabled
-    ("FUNC_AND",   "L3,L6",                0),   # L8 weapon REVERSE enabled
-    ("FUNC_VPOS",  "SA,50",                0),   # L9 SA down -> steering reverse
-    ("FUNC_VNEG",  "%s,%d" % (RXBT, VWARN), VDELAY),  # L10 low-volt warn
-    ("FUNC_VNEG",  "%s,%d" % (RXBT, VCRIT), VDELAY),  # L11 low-volt critical
-    ("FUNC_AND",   "!SE2,!L1",             0),        # L12 SE safe + weapon stick commanded (caution)
-    ("FUNC_AND",   "SE2,!L3",              5),        # L13 arm BLOCKED: SE down but latch not set
+    ("FUNC_VPOS",  "SA,50",                0),   # L4 SA down -> steering reverse
+    ("FUNC_VNEG",  "%s,%d" % (RXBT, VWARN), VDELAY),  # L5 low-volt warn
+    ("FUNC_VNEG",  "%s,%d" % (RXBT, VCRIT), VDELAY),  # L6 low-volt critical
+    ("FUNC_AND",   "!SE2,!L1",             0),        # L7 SE safe + weapon stick commanded (caution)
+    ("FUNC_AND",   "SE2,!L3",              5),        # L8 arm BLOCKED: SE down but latch not set
                                                       #     (armed into a raised stick); 0.5 s delay so
                                                       #     a normal arm (L3 sets a tick later) can't blip
 ]
@@ -100,15 +89,15 @@ LOGIC = [
 CUSTOM_FN = [
     ("ON",   "RGB_LED",          "combat,1,On"),   # gimbal LED rings (combat.lua)
     ("ON",   "VOLUME",           "S2,1"),          # S2 pot = speaker volume
-    ("!L3",  "OVERRIDE_CHANNEL", "2,0,1"),         # force CH3 to centre/off unless arm-safe
+    ("!L3",  "OVERRIDE_CHANNEL", "2,-100,1"),      # force CH3 to -100 % (1000 us, stop) unless arm-safe
     ("L3",   "PLAY_TRACK",       "armed,1,1x"),    # weapon armed  -> ALR-67 missile launch x4
     ("!L3",  "PLAY_TRACK",       "disarm,1,1x"),   # weapon safe   -> deedle-deedle
-    # Battery alarms SILENCED: the current ESC doesn't send RxBt. L10/L11 stay
+    # Battery alarms SILENCED: the current ESC doesn't send RxBt. L5/L6 stay
     # defined; uncomment these two lines to re-enable once telemetry is fixed.
-    # ("L10",  "PLAY_TRACK",       "lowbat,1,1x"),   # low volt      -> "Fuel low" (once)
-    # ("L11",  "PLAY_TRACK",       "critbat,1,2"),   # critical volt -> "Bingo!" low, near-constant (every 2 s)
-    ("L12",  "PLAY_TRACK",       "caution,1,2"),   # weapon hot while safe -> A320 cavalry x4 (every 2 s)
-    ("L13",  "PLAY_TRACK",       "disarm,1,2"),    # arm blocked (stick not idle) -> deedle every 2 s: NOT armed
+    # ("L5",   "PLAY_TRACK",       "lowbat,1,1x"),   # low volt      -> "Fuel low" (once)
+    # ("L6",   "PLAY_TRACK",       "critbat,1,2"),   # critical volt -> "Bingo!" low, near-constant (every 2 s)
+    ("L7",   "PLAY_TRACK",       "caution,1,2"),   # weapon hot while safe -> A320 cavalry x4 (every 2 s)
+    ("L8",   "PLAY_TRACK",       "disarm,1,2"),    # arm blocked (stick not idle) -> deedle every 2 s: NOT armed
     ("ON",   "PLAY_SCRIPT",      "rpmmax,1,On"),   # weapon reached max RPM -> double beep (rpmmax.lua)
 ]
 # ============================================================================

@@ -13,8 +13,8 @@ this repo's sdcard/ copied over it, plus a RADIO/radio.yml that boots
 straight into model3.yml in Mode 2.
 
 The real sdcard/ is never modified. Variants are test-only copies of the
-generated model3.yml (e.g. GV1 = 100), because the CLI can read GVARs but
-cannot set them.
+generated model3.yml, for model settings the CLI can't change at runtime
+(e.g. GVARs, which it can read but not set). None are needed right now.
 """
 import importlib.util, io, os, re, shutil, sys
 
@@ -64,7 +64,6 @@ switchConfig:
 
 VARIANTS = {
     "default": {},
-    "gv1_reversed": {"gv1": 100},
 }
 
 
